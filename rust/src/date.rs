@@ -2,7 +2,7 @@ use crate::*;
 #[cfg(feature = "alloc")]
 use alloc::string::String;
 
-#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct Date {
     year0: i64,
     month0: i64,
@@ -216,10 +216,51 @@ impl Date {
     }
 }
 
-#[cfg(all(test, feature = "alloc"))]
+/// Formats the date in the default format, the same as [`Date::write_default`].
+impl core::fmt::Display for Date {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        self.write_default(f)
+    }
+}
+
+#[cfg(test)]
 mod tests {
     use super::*;
+    use core::fmt::Write;
 
+    /// A fixed-size buffer, to test `Display` without `alloc`.
+    struct Buffer {
+        bytes: [u8; 64],
+        length: usize,
+    }
+
+    impl Write for Buffer {
+        fn write_str(&mut self, s: &str) -> core::fmt::Result {
+            let end = self.length + s.len();
+            self.bytes
+                .get_mut(self.length..end)
+                .ok_or(core::fmt::Error)?
+                .copy_from_slice(s.as_bytes());
+            self.length = end;
+            Ok(())
+        }
+    }
+
+    #[test]
+    fn test_display() {
+        let date = Date::from_timestamp(Timestamp { seconds: 0 });
+        let mut buffer = Buffer {
+            bytes: [0; 64],
+            length: 0,
+        };
+        write!(buffer, "{date}").unwrap();
+        assert_eq!(
+            core::str::from_utf8(&buffer.bytes[..buffer.length]).unwrap(),
+            "Primidi 1 Vendémiaire 1"
+        );
+    }
+
+    #[cfg(feature = "alloc")]
     const ROMAN_NUMERAL_CASES: [(i64, &str); 12] = [
         (1, "I"),
         (4, "IV"),
@@ -236,6 +277,7 @@ mod tests {
     ];
 
     #[test]
+    #[cfg(feature = "alloc")]
     fn test_to_string_traditional_roman_numerals() {
         for (year, expected) in ROMAN_NUMERAL_CASES {
             let text = Date::from_ymd(year, 1, 1).to_string_traditional();
@@ -247,6 +289,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg(feature = "alloc")]
     fn test_to_string_traditional_without_roman_numeral() {
         // Roman numerals have no zero, no negative numbers and no standard form above 3999.
         // The text uses Arabic digits for these years.
