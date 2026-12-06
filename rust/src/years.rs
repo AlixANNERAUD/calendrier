@@ -17,9 +17,13 @@ fn table_index(republican_year0: i64) -> Option<usize> {
     }
 }
 
+fn year_start_in_table(index: usize) -> i64 {
+    let ts = TIMESTAMPS[index];
+    ts - ts.rem_euclid(REPUBLICAN_SECONDS_PER_DAY)
+}
+
 fn try_year_starts0(republican_year0: i64) -> Option<i64> {
-    let ts = TIMESTAMPS[table_index(republican_year0)?];
-    Some(ts - ts.rem_euclid(REPUBLICAN_SECONDS_PER_DAY))
+    Some(year_start_in_table(table_index(republican_year0)?))
 }
 
 /// Returns the timestamp of the first second of a year.
@@ -80,10 +84,27 @@ pub fn get_day_count(republican_year: i64) -> i64 {
     get_day_count0(republican_year0(republican_year))
 }
 
+/// Returns the number of days in a year counted from 0: 365, or 366 for a sextile year.
+///
+/// This function builds no timestamp, so it cannot overflow for any year.
+///
+/// Inside the table of equinoxes, the length comes from the first days of the year and of the next year.
+/// Both years must be in the table.
+/// Outside the table, the year is sextile if its remainder modulo 4 is 2.
+/// This is the rule of the fallback in [`get_year_start0`].
+/// The last year of the table follows this rule too, because it has no next year in the table.
 pub(crate) fn get_day_count0(republican_year0: i64) -> i64 {
-    let year_start = get_year_start0(republican_year0);
-    let next_year_start = get_year_start0(republican_year0 + 1);
-    (next_year_start - year_start) / REPUBLICAN_SECONDS_PER_DAY
+    let in_table = table_index(republican_year0)
+        .filter(|index| index + 1 < TIMESTAMPS.len())
+        .map(|index| {
+            (year_start_in_table(index + 1) - year_start_in_table(index))
+                / REPUBLICAN_SECONDS_PER_DAY
+        });
+    match in_table {
+        Some(day_count) => day_count,
+        None if republican_year0.rem_euclid(4) == 2 => 366,
+        None => 365,
+    }
 }
 
 const AVERAGE_SECONDS_PER_YEAR: i64 =
@@ -287,4 +308,58 @@ fn test_table_index_of_a_year_that_aliases_on_a_32_bit_target() {
     assert_eq!(table_index(year0), None);
     assert_eq!(try_year_starts0(year0), None);
     assert_eq!(table_index(year0 - (1_i64 << 32)), Some(1416));
+}
+
+/// Returns the day count that the timestamps of two consecutive years give.
+#[cfg(test)]
+fn day_count_from_timestamps(republican_year0: i64) -> i64 {
+    (get_year_start0(republican_year0 + 1) - get_year_start0(republican_year0))
+        / REPUBLICAN_SECONDS_PER_DAY
+}
+
+#[test]
+fn test_day_count_equals_the_difference_of_year_starts() {
+    for year0 in -100_000..=100_000 {
+        assert_eq!(
+            get_day_count0(year0),
+            day_count_from_timestamps(year0),
+            "year0 {year0}"
+        );
+    }
+    // The edges of the table of equinoxes.
+    let first_year0 = -209;
+    let last_year0 = TIMESTAMPS.len() as i64 - 210;
+    for year0 in (first_year0 - 10..=first_year0 + 10).chain(last_year0 - 10..=last_year0 + 10) {
+        assert_eq!(
+            get_day_count0(year0),
+            day_count_from_timestamps(year0),
+            "year0 {year0}"
+        );
+    }
+}
+
+#[test]
+fn test_day_count_outside_the_table_follows_the_sextile_rule() {
+    // A year is sextile if its year0 has the remainder 2 modulo 4.
+    for year0 in (0..5).map(|offset| i64::MIN + offset) {
+        let expected = if year0.rem_euclid(4) == 2 { 366 } else { 365 };
+        assert_eq!(get_day_count0(year0), expected, "year0 {year0}");
+    }
+    for year0 in (0..5).map(|offset| i64::MAX - offset) {
+        let expected = if year0.rem_euclid(4) == 2 { 366 } else { 365 };
+        assert_eq!(get_day_count0(year0), expected, "year0 {year0}");
+    }
+    assert_eq!(get_day_count0(i64::MAX), 365); // i64::MAX is 3 modulo 4.
+    assert_eq!(get_day_count0(i64::MAX - 1), 366);
+    assert_eq!(get_day_count0(i64::MIN), 365); // i64::MIN is 0 modulo 4.
+    assert_eq!(get_day_count0(i64::MIN + 2), 366);
+}
+
+#[test]
+fn test_day_count_of_a_year_that_aliases_on_a_32_bit_target() {
+    // The index of these years in the table is 2^32 + 1415 and 2^32 + 1416.
+    // On a 32-bit target, a cast to `usize` before the check gives the two last entries.
+    // These years are outside the table. They follow the rule of the fallback.
+    assert_eq!(get_day_count0(4_294_968_502), 366); // 2 modulo 4
+    assert_eq!(get_day_count0(4_294_968_503), 365); // 3 modulo 4
 }
