@@ -1,13 +1,25 @@
 use crate::{equinoxes::TIMESTAMPS, REPUBLICAN_SECONDS_PER_DAY};
 
-fn try_year_starts0(republican_year0: i64) -> Option<i64> {
-    let index = republican_year0 + 209;
-    if index < 0 || index as usize >= TIMESTAMPS.len() {
+/// Returns the position of a year in the table of equinoxes.
+///
+/// The first entry of the table is the year0 -209.
+/// Returns `None` if the table does not cover the year.
+///
+/// The comparison with the length of the table uses `i64`.
+/// A cast to `usize` before the comparison would drop the high bits on a 32-bit target.
+/// A distant year could then use the entry of a year in the table.
+fn table_index(republican_year0: i64) -> Option<usize> {
+    let index = republican_year0.checked_add(209)?;
+    if index < 0 || index >= TIMESTAMPS.len() as i64 {
         None
     } else {
-        let ts = TIMESTAMPS[index as usize];
-        Some(ts - ts.rem_euclid(REPUBLICAN_SECONDS_PER_DAY))
+        Some(index as usize)
     }
+}
+
+fn try_year_starts0(republican_year0: i64) -> Option<i64> {
+    let ts = TIMESTAMPS[table_index(republican_year0)?];
+    Some(ts - ts.rem_euclid(REPUBLICAN_SECONDS_PER_DAY))
 }
 
 /// Returns the timestamp of the first second of a year.
@@ -252,4 +264,27 @@ mod franciade_tests {
             }
         }
     }
+}
+
+#[test]
+fn test_table_index() {
+    let last_index = TIMESTAMPS.len() - 1;
+    assert_eq!(table_index(-210), None);
+    assert_eq!(table_index(-209), Some(0));
+    assert_eq!(table_index(last_index as i64 - 209), Some(last_index));
+    assert_eq!(table_index(last_index as i64 - 208), None);
+    assert_eq!(table_index(i64::MIN), None);
+    assert_eq!(table_index(i64::MAX), None);
+    assert_eq!(table_index(i64::MAX - 208), None);
+}
+
+#[test]
+fn test_table_index_of_a_year_that_aliases_on_a_32_bit_target() {
+    // The index of this year is 2^32 + 1416. A cast to a 32-bit `usize` gives 1416.
+    // Entry 1416 is the last entry of the table.
+    let year0 = (1_i64 << 32) + 1416 - 209;
+    assert_eq!(year0, 4_294_968_503);
+    assert_eq!(table_index(year0), None);
+    assert_eq!(try_year_starts0(year0), None);
+    assert_eq!(table_index(year0 - (1_i64 << 32)), Some(1416));
 }
