@@ -374,6 +374,7 @@ mod tests {
         );
     }
 
+    #[cfg(feature = "alloc")]
     const ROMAN_NUMERAL_CASES: [(i64, &str); 12] = [
         (1, "I"),
         (4, "IV"),
@@ -390,6 +391,7 @@ mod tests {
     ];
 
     #[test]
+    #[cfg(feature = "alloc")]
     fn test_to_string_traditional_roman_numerals() {
         for (year, expected) in ROMAN_NUMERAL_CASES {
             let text = DateTime::from_ymd(year, 1, 1).to_string_traditional();
@@ -401,6 +403,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg(feature = "alloc")]
     fn test_to_string_traditional_without_roman_numeral() {
         // Roman numerals have no zero, no negative numbers and no standard form above 3999.
         // The text uses Arabic digits for these years.
