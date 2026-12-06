@@ -127,3 +127,83 @@ pub(crate) fn validate_time(hour: i64, minute: i64, second: i64) -> Result<(), I
     }
     Ok(())
 }
+
+#[cfg(test)]
+mod tests {
+    use crate::{Date, DateTime};
+
+    // A year is sextile if its year0 has the remainder 2 modulo 4.
+    // i64::MAX is 3 modulo 4 and i64::MIN is 0 modulo 4.
+    // The years of these tests are outside the table of equinoxes.
+
+    #[test]
+    fn test_extreme_years_do_not_overflow_in_the_validation() {
+        for (year0, last_day0) in [
+            (i64::MAX, 4),
+            (i64::MAX - 1, 5),
+            (i64::MIN, 4),
+            (i64::MIN + 2, 5),
+        ] {
+            assert!(Date::try_from_ymd0(year0, 12, 0).is_some(), "{year0}");
+            assert!(
+                Date::try_from_ymd0(year0, 12, last_day0).is_some(),
+                "{year0}"
+            );
+            assert!(
+                Date::try_from_ymd0(year0, 12, last_day0 + 1).is_none(),
+                "{year0}"
+            );
+            assert!(Date::try_from_ymd0(year0, 12, 30).is_none(), "{year0}");
+            assert!(Date::try_from_ymd0(year0, 11, 29).is_some(), "{year0}");
+            assert!(Date::try_from_ymd0(year0, 11, 30).is_none(), "{year0}");
+            assert!(DateTime::try_from_ymd0(year0, 12, 0).is_some(), "{year0}");
+            assert!(
+                DateTime::try_from_ymd0(year0, 12, last_day0).is_some(),
+                "{year0}"
+            );
+            assert!(
+                DateTime::try_from_ymd0(year0, 12, last_day0 + 1).is_none(),
+                "{year0}"
+            );
+        }
+    }
+
+    #[test]
+    fn test_try_from_ymd0_rejects_the_sixth_complementary_day_of_i64_max() {
+        // The wrapped subtraction of the year starts accepted this date in a release build.
+        assert_eq!(Date::try_from_ymd0(i64::MAX, 12, 5), None);
+        assert_eq!(DateTime::try_from_ymd0(i64::MAX, 12, 5), None);
+    }
+
+    #[test]
+    fn test_try_from_ymd_with_extreme_years() {
+        // The year i64::MAX has the year0 i64::MAX - 1, a sextile year.
+        assert!(Date::try_from_ymd(i64::MAX, 13, 6).is_some());
+        assert!(Date::try_from_ymd(i64::MAX, 13, 7).is_none());
+        // The year i64::MIN has the year0 i64::MIN, a year with 365 days.
+        assert!(Date::try_from_ymd(i64::MIN, 13, 5).is_some());
+        assert!(Date::try_from_ymd(i64::MIN, 13, 6).is_none());
+    }
+
+    #[test]
+    #[should_panic(expected = "day0 must be in [0, 4] for month0 12 of year0 9223372036854775807")]
+    fn test_from_ymd0_panics_for_the_sixth_complementary_day_of_i64_max() {
+        Date::from_ymd0(i64::MAX, 12, 5);
+    }
+
+    #[test]
+    fn test_distant_year_does_not_use_an_entry_of_the_table() {
+        // The index of this year in the table is 2^32 + 1416. On a 32-bit target,
+        // a cast before the bounds check gives the last entry of the table.
+        // The year follows the rule of the fallback. It has 365 days.
+        let year0 = 4_294_968_503;
+        assert_eq!(Date::try_from_ymd0(year0, 12, 30), None);
+        assert_eq!(Date::try_from_ymd0(year0, 12, 5), None);
+        assert!(Date::try_from_ymd0(year0, 12, 4).is_some());
+        assert_eq!(DateTime::try_from_ymd0(year0, 12, 30), None);
+        // The year before is sextile. It has 366 days.
+        assert!(Date::try_from_ymd0(year0 - 1, 12, 5).is_some());
+        assert_eq!(Date::try_from_ymd0(year0 - 1, 12, 6), None);
+        assert_eq!(Date::try_from_ymd0(year0 - 1, 12, 30), None);
+    }
+}
