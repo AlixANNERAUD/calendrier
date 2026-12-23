@@ -1,4 +1,7 @@
-use crate::{REPUBLICAN_SECONDS_PER_DAY, equinoxes::TIMESTAMPS};
+use crate::{
+    REPUBLICAN_SECONDS_PER_DAY,
+    equinoxes::{EQUINOX_COUNT, equinox_at},
+};
 
 // Year starts and timestamps are computed with `i128` intermediate values.
 // A year start for a year0 near the limits of `i64` does not fit in `i64`:
@@ -9,10 +12,10 @@ const SECONDS_PER_DAY_WIDE: i128 = REPUBLICAN_SECONDS_PER_DAY as i128;
 
 fn try_year_starts0(republican_year0: i128) -> Option<i128> {
     let index = republican_year0 + 209;
-    if index < 0 || index as usize >= TIMESTAMPS.len() {
+    if index < 0 || index as usize >= EQUINOX_COUNT {
         None
     } else {
-        let ts = TIMESTAMPS[index as usize];
+        let ts = equinox_at(index as usize);
         Some((ts - ts.rem_euclid(REPUBLICAN_SECONDS_PER_DAY)) as i128)
     }
 }
