@@ -23,7 +23,7 @@ let date = DateTime::from_ymd(1, 1, 1); // Calendar starts on september 22nd, 17
 assert_eq!(date.to_string().as_str(), "1 Vendémiaire 1");
 
 let ts = date.timestamp();
-assert_eq!(ts.to_unix(), -5594228280);
+assert_eq!(ts.to_unix(), -5594227761);
 ```
 
 The crate also works in `no_std` environments, without the `solar` feature. See the [Rust README](rust/README.md#features) for the list of features.
@@ -42,5 +42,5 @@ console.log(date.to_string_default());     // "Primidi 1 Vendémiaire 1"
 console.log(date.to_string_traditional()); // "1 Vendémiaire 1"
 
 const ts = date.timestamp();
-console.assert(ts.to_unix() === -5594228280n);
+console.assert(ts.to_unix() === -5594228210n);
 ```
