@@ -70,6 +70,7 @@ Each day of the calendar has a name, such as "Raisin" (grape). The `i18n` featur
 | `i18n`    | French only |
 | `i18n-en` | English |
 | `i18n-de` | German |
+| `i18n-es` | Spanish |
 
 ```rust
 use calendrier::*;
