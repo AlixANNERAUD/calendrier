@@ -410,6 +410,7 @@ mod tests {
                         assert_eq!(Date::from_timestamp(date.timestamp()), date);
                         // These calls must not panic.
                         date.day_name();
+                        #[cfg(feature = "alloc")]
                         date.to_string_default();
                     }
                 }

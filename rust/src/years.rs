@@ -407,6 +407,7 @@ mod far_year_tests {
             assert!((0..=12).contains(&datetime.num_month0()), "ts {ts}");
             assert!((0..30).contains(&datetime.day0()), "ts {ts}");
             assert_eq!(ts, datetime.timestamp().seconds);
+            #[cfg(feature = "alloc")]
             let _ = datetime.to_string_default();
             let _ = get_day_count0(year0);
             let _ = get_year_start0(year0);

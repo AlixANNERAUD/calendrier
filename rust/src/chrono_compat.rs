@@ -164,6 +164,7 @@ mod tests {
             assert!((0..=12).contains(&datetime.num_month0()));
             assert!((0..30).contains(&datetime.day0()));
             // Formatting panics when the month is invalid.
+            #[cfg(feature = "alloc")]
             let _ = datetime.to_string_default();
             let date = Date::from(limit);
             assert_eq!(datetime.year0(), date.year0());
