@@ -12,6 +12,7 @@ edition = "2024"
 
 [dependencies]
 chrono = { version = "0.4.44", default-features = false, optional = true }
+embedded-i18n = { version = "0.2.0", default-features = false, features = ["backend-toml"], optional = true }
 
 [features]
 default = ["std", "chrono"]
@@ -22,6 +23,10 @@ alloc = []
 chrono = ["dep:chrono"]
 # The solar computations use `f64` methods of the standard library.
 solar = ["std"]
+# Day names in other languages. French is always available.
+i18n = ["dep:embedded-i18n"]
+# One feature for each language: `i18n-<locale>` embeds `locales/<locale>.toml`.
+i18n-en = ["i18n"]
 
 [[example]]
 name = "today"
