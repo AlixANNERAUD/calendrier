@@ -33,6 +33,7 @@ i18n-de = ["i18n"]
 name = "today"
 required-features = ["alloc"]
 i18n-es = ["i18n"]
+i18n-pl = ["i18n"]
 
 [dev-dependencies]
 chrono = "0.4.44"

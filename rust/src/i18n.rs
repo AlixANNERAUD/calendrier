@@ -19,6 +19,7 @@
 //! | `i18n-en` | English  |
 //! | `i18n-de` | German   |
 //! | `i18n-es` | Spanish  |
+//! | `i18n-pl` | Polish   |
 //!
 //! The names come from the `locales` directory of the crate, and are compiled
 //! into the binary as string literals by
@@ -63,6 +64,8 @@ pub fn day_name_in(month: Month, num: i64, locale: &str) -> &'static str {
         "de" => translated_day_name!(name, month, num, "de"),
         #[cfg(feature = "i18n-es")]
         "es" => translated_day_name!(name, month, num, "es"),
+        #[cfg(feature = "i18n-pl")]
+        "pl" => translated_day_name!(name, month, num, "pl"),
         _ => day_name(month, num),
     }
 }
@@ -85,6 +88,8 @@ pub fn day_name_with_article_in(month: Month, num: i64, locale: &str) -> &'stati
         "de" => translated_day_name!(article, month, num, "de"),
         #[cfg(feature = "i18n-es")]
         "es" => translated_day_name!(article, month, num, "es"),
+        #[cfg(feature = "i18n-pl")]
+        "pl" => translated_day_name!(article, month, num, "pl"),
         _ => day_name_with_article(month, num),
     }
 }
@@ -174,6 +179,13 @@ mod tests {
     }
 
     #[test]
+    #[cfg(not(feature = "i18n-pl"))]
+    fn polish_without_its_feature_gives_french() {
+        assert_eq!(day_name_in(Month::Brumaire, 1, "pl"), "Pomme");
+        assert_eq!(day_name_in(Month::Brumaire, 1, "pl-PL"), "Pomme");
+    }
+
+    #[test]
     fn date_methods() {
         let date = Date::from_ymd(1, 1, 1);
         assert_eq!(date.day_name_in("fr"), "Raisin");
@@ -260,6 +272,35 @@ mod tests {
                 article.starts_with("der ") || article.starts_with("des "),
                 "{article}"
             );
+    }
+
+    #[test]
+    #[cfg(feature = "i18n-pl")]
+    fn polish() {
+        assert_eq!(day_name_in(Month::Vendémiaire, 1, "pl"), "Winorośl");
+        assert_eq!(day_name_in(Month::Vendémiaire, 1, "pl-PL"), "Winorośl");
+        assert_eq!(
+            day_name_with_article_in(Month::Vendémiaire, 1, "pl"),
+            "Winorośli"
+        );
+        assert_eq!(
+            day_name_with_article_in(Month::Vendémiaire, 2, "pl-PL"),
+            "Szafranu uprawnego"
+        );
+        assert_eq!(day_name_in(Month::Vendémiaire, 5, "pl"), "Koń");
+        assert_eq!(
+            day_name_with_article_in(Month::Vendémiaire, 5, "pl"),
+            "Konia"
+        );
+        assert_eq!(day_name_in(Month::Sansculotides, 1, "pl"), "Cnota");
+        assert_eq!(
+            day_name_with_article_in(Month::Sansculotides, 6, "pl"),
+            "Rewolucji"
+        );
+        assert_eq!(DateTime::from_ymd(1, 1, 1).day_name_in("pl"), "Winorośl");
+        for (month, day) in days() {
+            assert!(!day_name_in(month, day, "pl").is_empty());
+            assert!(!day_name_with_article_in(month, day, "pl").is_empty());
         }
     }
 
@@ -299,5 +340,12 @@ mod tests {
                 .expect("The article must start with de la, del or de las");
             assert_eq!(&article[prefix.len()..], name);
         }
+    }
+
+    #[test]
+    #[should_panic(expected = "Invalid day number: 31")]
+    #[cfg(feature = "i18n-pl")]
+    fn polish_invalid_day() {
+        day_name_in(Month::Brumaire, 31, "pl");
     }
 }
