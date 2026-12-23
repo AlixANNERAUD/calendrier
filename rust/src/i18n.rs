@@ -20,6 +20,7 @@
 //! | `i18n-de` | German   |
 //! | `i18n-es` | Spanish  |
 //! | `i18n-pl` | Polish   |
+//! | `i18n-ja` | Japanese |
 //!
 //! The names come from the `locales` directory of the crate, and are compiled
 //! into the binary as string literals by
@@ -66,13 +67,16 @@ pub fn day_name_in(month: Month, num: i64, locale: &str) -> &'static str {
         "es" => translated_day_name!(name, month, num, "es"),
         #[cfg(feature = "i18n-pl")]
         "pl" => translated_day_name!(name, month, num, "pl"),
+        #[cfg(feature = "i18n-ja")]
+        "ja" => translated_day_name!(name, month, num, "ja"),
         _ => day_name(month, num),
     }
 }
 
 /// Returns the name of a day in the language of `locale`, in the form that
 /// follows the word "day": `"du Raisin"` in French, `"of the Grape"` in
-/// English.
+/// English. Japanese has no article: the form is the same as the name, as the
+/// word for day follows the name (`"ブドウ"`, as in "ブドウの日").
 ///
 /// See the [module documentation](self) for how `locale` selects a language.
 ///
@@ -90,6 +94,8 @@ pub fn day_name_with_article_in(month: Month, num: i64, locale: &str) -> &'stati
         "es" => translated_day_name!(article, month, num, "es"),
         #[cfg(feature = "i18n-pl")]
         "pl" => translated_day_name!(article, month, num, "pl"),
+        #[cfg(feature = "i18n-ja")]
+        "ja" => translated_day_name!(article, month, num, "ja"),
         _ => day_name_with_article(month, num),
     }
 }
@@ -183,6 +189,12 @@ mod tests {
     fn polish_without_its_feature_gives_french() {
         assert_eq!(day_name_in(Month::Brumaire, 1, "pl"), "Pomme");
         assert_eq!(day_name_in(Month::Brumaire, 1, "pl-PL"), "Pomme");
+    }
+
+    #[test]
+    #[cfg(not(feature = "i18n-ja"))]
+    fn japanese_without_its_feature_gives_french() {
+        assert_eq!(day_name_in(Month::Brumaire, 1, "ja"), "Pomme");
     }
 
     #[test]
@@ -347,5 +359,23 @@ mod tests {
     #[cfg(feature = "i18n-pl")]
     fn polish_invalid_day() {
         day_name_in(Month::Brumaire, 31, "pl");
+    }
+
+    #[test]
+    #[cfg(feature = "i18n-ja")]
+    fn japanese() {
+        assert_eq!(day_name_in(Month::Vendémiaire, 1, "ja"), "ブドウ");
+        assert_eq!(day_name_in(Month::Vendémiaire, 1, "ja-JP"), "ブドウ");
+        assert_eq!(day_name_in(Month::Germinal, 10, "ja"), "孵卵器");
+        assert_eq!(day_name_in(Month::Germinal, 30, "ja"), "接木ナイフ");
+        assert_eq!(day_name_in(Month::Sansculotides, 1, "ja"), "美徳");
+        assert_eq!(day_name_in(Month::Sansculotides, 6, "ja-JP"), "革命");
+        assert_eq!(DateTime::from_ymd(1, 1, 1).day_name_in("ja"), "ブドウ");
+        for (month, day) in days() {
+            let name = day_name_in(month, day, "ja");
+            assert!(!name.is_empty());
+            // Japanese has no article: both forms are the same.
+            assert_eq!(day_name_with_article_in(month, day, "ja"), name);
+        }
     }
 }
