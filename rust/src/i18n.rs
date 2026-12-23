@@ -10,6 +10,10 @@
 //! 2. the language with the same language subtag (`"en-GB"` selects `"en"`);
 //! 3. French.
 //!
+//! The Chinese names are in simplified characters. A locale with the
+//! traditional script, such as `"zh-Hant"` or `"zh-TW"`, selects them too,
+//! because the crate has no traditional Chinese locale.
+//!
 //! French is always embedded, and gives the names of [`day_name`] and
 //! [`day_name_with_article`]. Each other language has a Cargo feature, which
 //! adds its names to the binary:
@@ -21,6 +25,7 @@
 //! | `i18n-es` | Spanish  |
 //! | `i18n-pl` | Polish   |
 //! | `i18n-ja` | Japanese |
+//! | `i18n-zh` | Chinese  |
 //!
 //! The names come from the `locales` directory of the crate, and are compiled
 //! into the binary as string literals by
@@ -69,6 +74,8 @@ pub fn day_name_in(month: Month, num: i64, locale: &str) -> &'static str {
         "pl" => translated_day_name!(name, month, num, "pl"),
         #[cfg(feature = "i18n-ja")]
         "ja" => translated_day_name!(name, month, num, "ja"),
+        #[cfg(feature = "i18n-zh")]
+        "zh" => translated_day_name!(name, month, num, "zh"),
         _ => day_name(month, num),
     }
 }
@@ -77,6 +84,7 @@ pub fn day_name_in(month: Month, num: i64, locale: &str) -> &'static str {
 /// follows the word "day": `"du Raisin"` in French, `"of the Grape"` in
 /// English. Japanese has no article: the form is the same as the name, as the
 /// word for day follows the name (`"ブドウ"`, as in "ブドウの日").
+/// English. Chinese has no article, so the form is the name itself.
 ///
 /// See the [module documentation](self) for how `locale` selects a language.
 ///
@@ -96,6 +104,8 @@ pub fn day_name_with_article_in(month: Month, num: i64, locale: &str) -> &'stati
         "pl" => translated_day_name!(article, month, num, "pl"),
         #[cfg(feature = "i18n-ja")]
         "ja" => translated_day_name!(article, month, num, "ja"),
+        #[cfg(feature = "i18n-zh")]
+        "zh" => translated_day_name!(article, month, num, "zh"),
         _ => day_name_with_article(month, num),
     }
 }
@@ -198,6 +208,13 @@ mod tests {
     }
 
     #[test]
+    #[cfg(not(feature = "i18n-zh"))]
+    fn chinese_without_its_feature_gives_french() {
+        assert_eq!(day_name_in(Month::Brumaire, 1, "zh"), "Pomme");
+        assert_eq!(day_name_in(Month::Brumaire, 1, "zh-CN"), "Pomme");
+    }
+
+    #[test]
     fn date_methods() {
         let date = Date::from_ymd(1, 1, 1);
         assert_eq!(date.day_name_in("fr"), "Raisin");
@@ -212,13 +229,6 @@ mod tests {
     #[cfg(feature = "i18n-en")]
     fn invalid_day() {
         day_name_in(Month::Brumaire, 31, "en");
-    }
-
-    #[test]
-    #[should_panic(expected = "Invalid day number: 31")]
-    #[cfg(feature = "i18n-es")]
-    fn invalid_day_in_spanish() {
-        day_name_in(Month::Brumaire, 31, "es");
     }
 
     #[test]
@@ -284,35 +294,6 @@ mod tests {
                 article.starts_with("der ") || article.starts_with("des "),
                 "{article}"
             );
-    }
-
-    #[test]
-    #[cfg(feature = "i18n-pl")]
-    fn polish() {
-        assert_eq!(day_name_in(Month::Vendémiaire, 1, "pl"), "Winorośl");
-        assert_eq!(day_name_in(Month::Vendémiaire, 1, "pl-PL"), "Winorośl");
-        assert_eq!(
-            day_name_with_article_in(Month::Vendémiaire, 1, "pl"),
-            "Winorośli"
-        );
-        assert_eq!(
-            day_name_with_article_in(Month::Vendémiaire, 2, "pl-PL"),
-            "Szafranu uprawnego"
-        );
-        assert_eq!(day_name_in(Month::Vendémiaire, 5, "pl"), "Koń");
-        assert_eq!(
-            day_name_with_article_in(Month::Vendémiaire, 5, "pl"),
-            "Konia"
-        );
-        assert_eq!(day_name_in(Month::Sansculotides, 1, "pl"), "Cnota");
-        assert_eq!(
-            day_name_with_article_in(Month::Sansculotides, 6, "pl"),
-            "Rewolucji"
-        );
-        assert_eq!(DateTime::from_ymd(1, 1, 1).day_name_in("pl"), "Winorośl");
-        for (month, day) in days() {
-            assert!(!day_name_in(month, day, "pl").is_empty());
-            assert!(!day_name_with_article_in(month, day, "pl").is_empty());
         }
     }
 
@@ -322,6 +303,13 @@ mod tests {
         assert_eq!(day_name_in(Month::Vendémiaire, 1, "en"), "Grape");
         assert_eq!(day_name_in(Month::Vendémiaire, 1, "de"), "Traube");
         assert_eq!(day_name_in(Month::Vendémiaire, 1, "fr"), "Raisin");
+    }
+
+    #[test]
+    #[should_panic(expected = "Invalid day number: 31")]
+    #[cfg(feature = "i18n-es")]
+    fn invalid_day_in_spanish() {
+        day_name_in(Month::Brumaire, 31, "es");
     }
 
     #[test]
@@ -355,6 +343,36 @@ mod tests {
     }
 
     #[test]
+    #[cfg(feature = "i18n-pl")]
+    fn polish() {
+        assert_eq!(day_name_in(Month::Vendémiaire, 1, "pl"), "Winorośl");
+        assert_eq!(day_name_in(Month::Vendémiaire, 1, "pl-PL"), "Winorośl");
+        assert_eq!(
+            day_name_with_article_in(Month::Vendémiaire, 1, "pl"),
+            "Winorośli"
+        );
+        assert_eq!(
+            day_name_with_article_in(Month::Vendémiaire, 2, "pl-PL"),
+            "Szafranu uprawnego"
+        );
+        assert_eq!(day_name_in(Month::Vendémiaire, 5, "pl"), "Koń");
+        assert_eq!(
+            day_name_with_article_in(Month::Vendémiaire, 5, "pl"),
+            "Konia"
+        );
+        assert_eq!(day_name_in(Month::Sansculotides, 1, "pl"), "Cnota");
+        assert_eq!(
+            day_name_with_article_in(Month::Sansculotides, 6, "pl"),
+            "Rewolucji"
+        );
+        assert_eq!(DateTime::from_ymd(1, 1, 1).day_name_in("pl"), "Winorośl");
+        for (month, day) in days() {
+            assert!(!day_name_in(month, day, "pl").is_empty());
+            assert!(!day_name_with_article_in(month, day, "pl").is_empty());
+        }
+    }
+
+    #[test]
     #[should_panic(expected = "Invalid day number: 31")]
     #[cfg(feature = "i18n-pl")]
     fn polish_invalid_day() {
@@ -376,6 +394,31 @@ mod tests {
             assert!(!name.is_empty());
             // Japanese has no article: both forms are the same.
             assert_eq!(day_name_with_article_in(month, day, "ja"), name);
+        }
+    }
+
+    #[test]
+    #[cfg(feature = "i18n-zh")]
+    fn chinese() {
+        assert_eq!(day_name_in(Month::Vendémiaire, 1, "zh"), "葡萄");
+        assert_eq!(day_name_in(Month::Vendémiaire, 5, "zh"), "马");
+        assert_eq!(day_name_in(Month::Brumaire, 1, "zh"), "苹果");
+        assert_eq!(day_name_in(Month::Nivôse, 5, "zh"), "犬");
+        // Couvoir (incubator) and Greffoir (grafting knife).
+        assert_eq!(day_name_in(Month::Germinal, 10, "zh"), "孵蛋器");
+        assert_eq!(day_name_in(Month::Germinal, 30, "zh"), "嫁接刀");
+        assert_eq!(day_name_in(Month::Messidor, 10, "zh"), "镰刀");
+        assert_eq!(day_name_in(Month::Sansculotides, 6, "zh"), "革命");
+        // The script and the region select the same Chinese names.
+        for locale in ["zh-CN", "zh-Hans", "zh-Hans-CN", "zh_cn", "zh-Hant", "zh-TW"] {
+            assert_eq!(day_name_in(Month::Vendémiaire, 1, locale), "葡萄");
+        }
+        assert_eq!(DateTime::from_ymd(1, 1, 1).day_name_in("zh"), "葡萄");
+        for (month, day) in days() {
+            let name = day_name_in(month, day, "zh");
+            assert!(!name.is_empty());
+            // Chinese has no article: the two forms are equal.
+            assert_eq!(day_name_with_article_in(month, day, "zh"), name);
         }
     }
 }

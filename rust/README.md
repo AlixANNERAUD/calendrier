@@ -73,6 +73,7 @@ Each day of the calendar has a name, such as "Raisin" (grape). The `i18n` featur
 | `i18n-es` | Spanish |
 | `i18n-pl` | Polish |
 | `i18n-ja` | Japanese |
+| `i18n-zh` | Chinese (simplified characters) |
 
 ```rust
 use calendrier::*;
